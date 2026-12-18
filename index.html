@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hujjat Tahlili - AI bilan ma'lumot ajratish</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📄 Hujjat Tahlili</h1>
+            <p class="subtitle">Hujjat yoki rasm yuklang — AI asosiy ma'lumotlarni ajratib beradi</p>
+        </header>
+
+        <main>
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <h3>Faylni bu yerga tashlang</h3>
+                    <p>yoki</p>
+                    <label class="upload-btn">
+                        <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.txt" hidden>
+                        Faylni tanlang
+                    </label>
+                    <p class="file-types">PDF, PNG, JPG, DOCX, TXT qo'llab-quvvatlanadi</p>
+                </div>
+
+                <div class="file-preview" id="filePreview" style="display: none;">
+                    <div class="preview-content">
+                        <span class="file-icon" id="fileIcon">📄</span>
+                        <div class="file-info">
+                            <span class="file-name" id="fileName"></span>
+                            <span class="file-size" id="fileSize"></span>
+                        </div>
+                        <button class="remove-btn" id="removeBtn">✕</button>
+                    </div>
+                </div>
+
+                <button class="analyze-btn" id="analyzeBtn" disabled>
+                    <span class="btn-text">🔍 Tahlil qilish</span>
+                    <span class="btn-loading" style="display: none;">⏳ Tahlil qilinmoqda...</span>
+                </button>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <h2>📋 Tahlil natijalari</h2>
+                <div class="result-card" id="resultCard">
+                    <div class="result-header">
+                        <span class="result-date" id="resultDate"></span>
+                        <span class="result-status">✅ Tahlil qilindi</span>
+                    </div>
+                    <div class="result-content" id="resultContent"></div>
+                </div>
+            </section>
+
+            <!-- History Section -->
+            <section class="history-section">
+                <h2>📚 Tahlil tarixi</h2>
+                <div class="history-list" id="historyList">
+                    <p class="empty-state">Hali hech qanday tahlil qilinmagan</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>AI yordamida hujjat tahlili © 2024</p>
+        </footer>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+        <div class="loading-spinner"></div>
+        <p>Hujjat tahlil qilinmoqda...</p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
