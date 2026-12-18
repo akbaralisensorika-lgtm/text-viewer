@@ -16,6 +16,11 @@ CREATE TABLE IF NOT EXISTS document_analyses (
 CREATE INDEX IF NOT EXISTS idx_document_analyses_user_created
     ON document_analyses (user_id, created_at DESC);
 
+-- 2a. Jadvalga kirish huquqi: faqat tizimga kirgan foydalanuvchilar (anon emas).
+-- Qaysi qatorlarni ko'rishini quyidagi RLS qoidalari cheklaydi.
+GRANT SELECT, INSERT, DELETE ON document_analyses TO authenticated;
+GRANT USAGE, SELECT ON SEQUENCE document_analyses_id_seq TO authenticated;
+
 -- 3. Row Level Security: qoidalarsiz hech kim hech narsa ko'rmaydi
 ALTER TABLE document_analyses ENABLE ROW LEVEL SECURITY;
 
