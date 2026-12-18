@@ -81,10 +81,10 @@ function setupEventListeners() {
 function handleFileSelect(file) {
     // Validate file type
     const allowedTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp',
-                          'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                           'text/plain'];
 
-    if (!allowedTypes.includes(file.type) && !file.name.match(/\.(pdf|png|jpg|jpeg|webp|doc|docx|txt)$/i)) {
+    if (!allowedTypes.includes(file.type) && !file.name.match(/\.(pdf|png|jpg|jpeg|webp|docx|txt)$/i)) {
         showToast('Bu fayl turi qo\'llab-quvvatlanmaydi', 'error');
         return;
     }
@@ -168,85 +168,79 @@ function fileToBase64(file) {
     });
 }
 
-// Send to AI API for analysis
-async function sendToAI(base64Data, mimeType, fileName) {
-    // Using Claude API for document analysis
-    const isImage = mimeType.startsWith('image/');
-
-    // Prepare the message content
-    let content = [];
-
-    if (isImage) {
-        // For images, send as image content
-        const base64Only = base64Data.split(',')[1]; // Remove data:image/xxx;base64, prefix
-        content = [
-            {
-                type: 'image',
-                source: {
-                    type: 'base64',
-                    media_type: mimeType,
-                    data: base64Only
-                }
-            },
-            {
-                type: 'text',
-                text: `Bu rasmni tahlil qiling va undagi barcha muhim ma'lumotlarni o'zbek tilida chiqaring.
+// Instruction sent to Gemini with every file
+const ANALYSIS_PROMPT = `Ushbu hujjat yoki rasmni tahlil qiling va undagi barcha muhim ma'lumotlarni o'zbek tilida chiqaring.
 
 Quyidagilarni aniqlang:
-- Hujjat turi (guvohnoma, shartnoma, kvitansiya, va h.k.)
-- Asosiy ma'lumotlar (ismlar, sanalar, raqamlar, manzillar)
-- Muhim tafsilotlar va xulosalar
+- Hujjat turi (pasport, guvohnoma, shartnoma, kvitansiya, hisob-faktura va h.k.)
+- Asosiy ma'lumotlar (ismlar, sanalar, raqamlar, summalar, manzillar)
+- Muhim tafsilotlar
+- Qisqa xulosa
 
-Javobni tartibli va tushunarli formatda bering.`
-            }
-        ];
+Javobni tartibli va tushunarli formatda bering. Markdown belgilarini (**, #) ishlatmang.`;
+
+// Send file to Gemini API for analysis
+async function sendToAI(base64Data, mimeType, fileName) {
+    if (!AI_API_KEY) {
+        throw new Error('Gemini API kaliti topilmadi (secrets.js faylini tekshiring)');
+    }
+
+    const ext = fileName.split('.').pop().toLowerCase();
+    const parts = [];
+
+    if (ext === 'docx') {
+        // Gemini can't read DOCX directly, so extract plain text first
+        const arrayBuffer = await selectedFile.arrayBuffer();
+        const { value: text } = await mammoth.extractRawText({ arrayBuffer });
+        if (!text.trim()) throw new Error('DOCX fayldan matn topilmadi');
+        parts.push({ text: `Hujjat matni (${fileName}):\n\n${text}` });
     } else {
-        // For documents, extract text first (simplified - in production use proper OCR)
-        content = [
-            {
-                type: 'text',
-                text: `Quyidagi hujjatni tahlil qiling (fayl nomi: ${fileName}):
-
-Hujjatdan barcha muhim ma'lumotlarni o'zbek tilida chiqaring:
-- Hujjat turi
-- Asosiy ma'lumotlar (ismlar, sanalar, raqamlar, manzillar)
-- Muhim tafsilotlar va xulosalar
-
-Javobni tartibli formatda bering.
-
-[Hujjat ma'lumotlari: ${base64Data.substring(0, 1000)}...]`
+        // PDF, images and TXT are sent as-is; Gemini reads them natively
+        const fallbackTypes = { pdf: 'application/pdf', txt: 'text/plain', png: 'image/png',
+                                jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+        parts.push({
+            inline_data: {
+                mime_type: mimeType || fallbackTypes[ext],
+                data: base64Data.split(',')[1] // strip "data:...;base64," prefix
             }
-        ];
+        });
     }
+    parts.push({ text: ANALYSIS_PROMPT });
 
-    // Call Claude API
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': AI_API_KEY,
-            'anthropic-version': '2023-06-01',
-            'anthropic-dangerous-direct-browser-access': 'true'
-        },
-        body: JSON.stringify({
-            model: 'claude-sonnet-4-20250514',
-            max_tokens: 2048,
-            messages: [
-                {
-                    role: 'user',
-                    content: content
-                }
-            ]
-        })
-    });
+    // Try each model in order; move to the next one if a model is overloaded
+    let data = null;
+    let lastError = '';
+    for (const model of AI_MODELS) {
+        const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-goog-api-key': AI_API_KEY
+                },
+                body: JSON.stringify({ contents: [{ parts }] })
+            }
+        );
 
-    if (!response.ok) {
+        if (response.ok) {
+            data = await response.json();
+            break;
+        }
+
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error?.message || `API xatosi: ${response.status}`);
+        lastError = errorData.error?.message || `API xatosi: ${response.status}`;
+        // Only fall back on "busy" / "rate limited" errors; anything else is a real problem
+        if (response.status !== 503 && response.status !== 429) break;
     }
+    if (!data) throw new Error(lastError);
 
-    const data = await response.json();
-    return data.content[0].text;
+    const text = (data.candidates?.[0]?.content?.parts || [])
+        .map(p => p.text || '')
+        .join('')
+        .trim();
+    if (!text) throw new Error('AI bo\'sh javob qaytardi');
+    return text;
 }
 
 // Save to Supabase database
@@ -265,7 +259,8 @@ async function saveToDatabase(fileName, fileType, analysisResult) {
 
     if (error) {
         console.error('Database error:', error);
-        // Don't throw error - allow analysis to show even if DB fails
+        // Still show the analysis, but tell the user it wasn't saved
+        showToast('Bazaga saqlanmadi: ' + error.message, 'error');
         return null;
     }
 
@@ -312,12 +307,13 @@ function renderHistory(items) {
     historyList.innerHTML = items.map(item => {
         const ext = item.file_name?.split('.').pop().toLowerCase() || 'txt';
         const icon = fileIcons[ext] || '📄';
-        const preview = item.analysis_result?.substring(0, 150) || '';
+        const preview = escapeHtml(item.analysis_result?.substring(0, 150) || '');
+        const name = escapeHtml(item.file_name || 'Nomsiz');
 
         return `
-            <div class="history-item" onclick="showHistoryItem(${item.id})">
+            <div class="history-item" onclick="showHistoryItem(${Number(item.id)})">
                 <div class="history-item-header">
-                    <span class="history-item-name">${icon} ${item.file_name || 'Nomsiz'}</span>
+                    <span class="history-item-name">${icon} ${name}</span>
                     <span class="history-item-date">${formatDate(new Date(item.created_at))}</span>
                 </div>
                 <p class="history-item-preview">${preview}...</p>
@@ -344,6 +340,13 @@ async function showHistoryItem(id) {
     } catch (error) {
         console.error('Error:', error);
     }
+}
+
+// Escape text before inserting it as HTML (file names come from users)
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
 }
 
 // Format date

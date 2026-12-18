@@ -12,23 +12,21 @@ Hujjat yoki rasm yuklang — AI asosiy ma'lumotlarni ajratib beradi va Supabase 
    - Project URL (masalan: `https://xxxx.supabase.co`)
    - anon public key
 
-### 2. Config.js ni sozlash
+### 2. Supabase sozlamalari (`config.js`)
 
-`config.js` faylini oching va quyidagilarni yangilang:
+Supabase URL va publishable key `config.js` da turadi. Publishable key ochiq bo'lishi mumkin.
+
+### 3. Gemini API kaliti (`secrets.js`)
+
+Hujjatlar Google Gemini orqali tahlil qilinadi. Loyiha papkasida `secrets.js` faylini yarating:
 
 ```javascript
-const SUPABASE_URL = 'https://your-project.supabase.co';
-const SUPABASE_ANON_KEY = 'your-anon-key-here';
-const AI_API_KEY = 'your-claude-api-key'; // Claude API kaliti
+window.GEMINI_API_KEY = 'sizning-gemini-kalitingiz';
 ```
 
-### 3. Claude API kaliti olish
+Bu fayl `.gitignore` da, shuning uchun GitHub'ga yuklanmaydi.
 
-1. [Anthropic Console](https://console.anthropic.com) ga kiring
-2. API Keys bo'limidan yangi kalit yarating
-3. Kalitni `config.js` ga qo'shing
-
-> ⚠️ **Muhim:** API kalitlarni ochiq kodda saqlash xavfli. Production uchun backend server ishlatish tavsiya etiladi.
+> ⚠️ **Muhim:** Kalit brauzerda ishlatiladi, sahifani ochgan har kim uni ko'rishi mumkin. Ilovani internetga ochiq joylashtirsangiz, kalitni Supabase Edge Function ichiga ko'chiring.
 
 ### 4. Ilovani ishga tushirish
 
@@ -53,7 +51,8 @@ Brauzerda `http://localhost:8080` ni oching.
 text-viewer/
 ├── index.html          # Asosiy HTML sahifa
 ├── style.css           # Stillar (light/dark theme)
-├── config.js           # Konfiguratsiya (API kalitlar)
+├── config.js           # Supabase sozlamalari
+├── secrets.js          # Gemini kaliti (gitda yo‘q)
 ├── app.js              # Asosiy JavaScript logika
 ├── supabase-schema.sql # Database schema
 └── README.md           # Ushbu fayl
@@ -63,7 +62,7 @@ text-viewer/
 
 - 📤 Drag & Drop fayl yuklash
 - 🖼️ Rasm va hujjat qo'llab-quvvatlash (PDF, PNG, JPG, DOCX, TXT)
-- 🤖 AI bilan avtomatik tahlil
+- 🤖 Gemini AI bilan avtomatik tahlil
 - 💾 Supabase'da saqlash
 - 📚 Tahlil tarixi
 - 🌙 Dark/Light theme
@@ -81,14 +80,14 @@ text-viewer/
 |------|-----------|--------|
 | PDF | .pdf | Hujjatlar |
 | Rasm | .png, .jpg, .jpeg, .webp | Fotosuratlar va skanlar |
-| Word | .doc, .docx | Microsoft Word |
+| Word | .docx | Microsoft Word |
 | Matn | .txt | Oddiy matn fayllari |
 
 ## 🛠️ Muammolarni hal qilish
 
 ### "API xatosi" xabari
 - API kalitingiz to'g'ri ekanligini tekshiring
-- Claude API balans mavjudligini tekshiring
+- Gemini kaliti `secrets.js` da borligini tekshiring
 
 ### "Database error"
 - Supabase URL va key to'g'ri ekanligini tekshiring
