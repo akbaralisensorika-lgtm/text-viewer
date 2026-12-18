@@ -1,44 +1,39 @@
 -- Supabase SQL Schema
--- Bu SQL ni Supabase Dashboard > SQL Editor da ishga tushiring
+-- Supabase Dashboard > SQL Editor > New query ga joylashtiring va Run bosing.
+-- Har bir foydalanuvchi faqat o'z tahlillarini ko'radi va qo'sha oladi.
 
--- Document analyses jadvali
+-- 1. Tahlillar jadvali (har bir yozuv foydalanuvchiga bog'langan)
 CREATE TABLE IF NOT EXISTS document_analyses (
     id BIGSERIAL PRIMARY KEY,
+    user_id UUID NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
     file_name TEXT NOT NULL,
     file_type TEXT,
     analysis_result TEXT NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Index for faster queries
-CREATE INDEX IF NOT EXISTS idx_document_analyses_created_at
-ON document_analyses(created_at DESC);
+-- 2. Foydalanuvchi tarixini tez olish uchun index
+CREATE INDEX IF NOT EXISTS idx_document_analyses_user_created
+    ON document_analyses (user_id, created_at DESC);
 
--- Enable Row Level Security (RLS)
+-- 3. Row Level Security: qoidalarsiz hech kim hech narsa ko'rmaydi
 ALTER TABLE document_analyses ENABLE ROW LEVEL SECURITY;
 
--- Policy: Hamma o'qiy oladi va yoza oladi (public app uchun)
--- Agar foydalanuvchi autentifikatsiyasi kerak bo'lsa, bu policyni o'zgartiring
-CREATE POLICY "Allow all operations" ON document_analyses
-    FOR ALL
-    USING (true)
-    WITH CHECK (true);
+DROP POLICY IF EXISTS "Allow all operations" ON document_analyses;
+DROP POLICY IF EXISTS "Allow all" ON document_analyses;
+DROP POLICY IF EXISTS "Users read own analyses" ON document_analyses;
+DROP POLICY IF EXISTS "Users insert own analyses" ON document_analyses;
+DROP POLICY IF EXISTS "Users delete own analyses" ON document_analyses;
 
--- Optional: Updated_at avtomatik yangilanishi uchun trigger
-CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
-BEGIN
-    NEW.updated_at = NOW();
-    RETURN NEW;
-END;
-$$ language 'plpgsql';
+-- Faqat tizimga kirgan foydalanuvchi, faqat o'z yozuvlari
+CREATE POLICY "Users read own analyses" ON document_analyses
+    FOR SELECT TO authenticated
+    USING ((SELECT auth.uid()) = user_id);
 
-CREATE TRIGGER update_document_analyses_updated_at
-    BEFORE UPDATE ON document_analyses
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
+CREATE POLICY "Users insert own analyses" ON document_analyses
+    FOR INSERT TO authenticated
+    WITH CHECK ((SELECT auth.uid()) = user_id);
 
--- Fayl saqlash uchun Storage bucket (ixtiyoriy)
--- Bu Supabase Dashboard > Storage dan qo'lda yaratish mumkin
--- INSERT INTO storage.buckets (id, name, public) VALUES ('documents', 'documents', true);
+CREATE POLICY "Users delete own analyses" ON document_analyses
+    FOR DELETE TO authenticated
+    USING ((SELECT auth.uid()) = user_id);

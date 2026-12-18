@@ -29,11 +29,23 @@ const fileIcons = {
     'txt': '📝'
 };
 
-// Initialize
+// Initialize (history is loaded by auth.js once the user is signed in)
 document.addEventListener('DOMContentLoaded', () => {
-    loadHistory();
     setupEventListeners();
 });
+
+// Called by auth.js after login
+function onSignedIn() {
+    loadHistory();
+}
+
+// Called by auth.js after logout: clear the previous user's data from the screen
+function onSignedOut() {
+    clearFile();
+    resultsSection.style.display = 'none';
+    resultContent.textContent = '';
+    renderHistory([]);
+}
 
 // Event Listeners
 function setupEventListeners() {
@@ -251,8 +263,8 @@ async function saveToDatabase(fileName, fileType, analysisResult) {
             {
                 file_name: fileName,
                 file_type: fileType,
-                analysis_result: analysisResult,
-                created_at: new Date().toISOString()
+                analysis_result: analysisResult
+                // user_id and created_at are filled in by the database
             }
         ])
         .select();

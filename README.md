@@ -12,6 +12,17 @@ Hujjat yoki rasm yuklang — AI asosiy ma'lumotlarni ajratib beradi va Supabase 
    - Project URL (masalan: `https://xxxx.supabase.co`)
    - anon public key
 
+### 1a. Login sozlamalari (Supabase Auth)
+
+Ilovaga faqat ro'yxatdan o'tgan foydalanuvchilar kiradi (email + parol). Har kim faqat o'z tahlillarini ko'radi.
+
+1. **Authentication → URL Configuration** bo'limida:
+   - **Site URL**: `http://localhost:8080`
+   - **Redirect URLs** ga qo'shing: `http://localhost:8080/**`
+2. Tasdiqlash va parol tiklash xatlari shu manzilga qaytaradi. Ilovani boshqa manzilga joylasangiz, uni ham qo'shing.
+
+> Supabase'ning standart email xizmati soatiga bir nechta xat yuboradi. Ko'p foydalanuvchi bo'lsa, **Authentication → Emails → SMTP Settings** da o'z SMTP'ingizni ulang.
+
 ### 2. Supabase sozlamalari (`config.js`)
 
 Supabase URL va publishable key `config.js` da turadi. Publishable key ochiq bo'lishi mumkin.
@@ -54,6 +65,7 @@ text-viewer/
 ├── config.js           # Supabase sozlamalari
 ├── secrets.js          # Gemini kaliti (gitda yo‘q)
 ├── app.js              # Asosiy JavaScript logika
+├── auth.js             # Ro‘yxatdan o‘tish va login
 ├── supabase-schema.sql # Database schema
 └── README.md           # Ushbu fayl
 ```

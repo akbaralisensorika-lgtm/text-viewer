@@ -12,9 +12,45 @@
         <header>
             <h1>📄 Hujjat Tahlili</h1>
             <p class="subtitle">Hujjat yoki rasm yuklang — AI asosiy ma'lumotlarni ajratib beradi</p>
+            <div class="user-bar" id="userBar" hidden>
+                <span class="user-name" id="userName"></span>
+                <button type="button" class="link-btn" id="logoutBtn">Chiqish</button>
+            </div>
         </header>
 
-        <main>
+        <!-- Auth Section: shown when signed out -->
+        <section class="auth-section" id="authSection" hidden>
+            <div class="auth-card">
+                <div class="auth-tabs" id="authTabs">
+                    <button type="button" class="auth-tab active" data-mode="login">Kirish</button>
+                    <button type="button" class="auth-tab" data-mode="signup">Ro'yxatdan o'tish</button>
+                </div>
+                <h2 class="auth-title" id="authTitle">Tizimga kirish</h2>
+                <form id="authForm" novalidate>
+                    <div class="form-group" id="nameGroup" hidden>
+                        <label for="authName">Ism</label>
+                        <input type="text" id="authName" autocomplete="name" placeholder="Ismingiz">
+                    </div>
+                    <div class="form-group" id="emailGroup">
+                        <label for="authEmail">Email</label>
+                        <input type="email" id="authEmail" autocomplete="email" placeholder="siz@example.com">
+                    </div>
+                    <div class="form-group" id="passwordGroup">
+                        <label for="authPassword">Parol</label>
+                        <input type="password" id="authPassword" minlength="6" placeholder="Kamida 6 ta belgi">
+                    </div>
+                    <p class="auth-message" id="authMessage" role="alert"></p>
+                    <button type="submit" class="analyze-btn" id="authSubmit">Kirish</button>
+                    <div class="auth-links">
+                        <button type="button" class="link-btn" id="forgotBtn">Parolni unutdingizmi?</button>
+                        <button type="button" class="link-btn" id="backToLoginBtn" hidden>← Kirishga qaytish</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- App: shown when signed in -->
+        <main id="appMain" hidden>
             <!-- Upload Section -->
             <section class="upload-section">
                 <div class="upload-area" id="uploadArea">
@@ -84,5 +120,6 @@
     <script src="secrets.js"></script>
     <script src="config.js"></script>
     <script src="app.js"></script>
+    <script src="auth.js"></script>
 </body>
 </html>
